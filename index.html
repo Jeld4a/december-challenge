@@ -128,17 +128,6 @@ header .duel{display:grid;grid-template-columns:max-content minmax(0,1fr) max-co
   <div class="wrap cols" id="lower"></div>
 </section>
 
-<section class="band">
-  <div class="wrap cols">
-    <div>
-      <h3>Smazat postup</h3>
-      <p class="small">Smaže všechna odškrtnutí vybraného hráče, pro oba.</p>
-      <div class="btns"><button class="b" id="reset">Smazat postup tohoto hráče</button></div>
-    </div>
-    <div id="extra"></div>
-  </div>
-</section>
-
 <script>
 {
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -297,12 +286,10 @@ function renderLower(){
   if(S.p==='jelda'){
     $('lower').innerHTML=`<div>${tierTable('jelda')}</div>
     <div><h3>Přehled měsíce</h3><div class="scroll"><table><tbody>${Object.entries(TJ).map(([k,t])=>[t[0],DJ.filter(x=>x[0]===k).length]).filter(x=>x[1]).map(x=>`<tr><td>${x[0]}</td><td>${x[1]}×</td></tr>`).join('')}<tr><td>Mobilita kyčlí 10 min</td><td>31×</td></tr></tbody></table></div></div>`;
-    $('extra').innerHTML=`<h3>Pravidla a varianty</h3><ul class="rules"><li>Před tréninkem 5–8 min rozcvičení. Bolest kloubů = ubrat, lehčí varianta se počítá.</li><li><b>Přítahy vleže na břiše:</b> lehni si na břicho, ruce natažené před sebe, zvedni hrudník a přitáhni lokty k žebrům, stáhni lopatky k sobě, pak ruce zase natáhni. Lehčí = hrudník nezvedat; těžší = výdrž 3 s nahoře.</li><li><b>Kliky:</b> lehčí = ruce na lavičce; těžší = nohy na židli.</li><li><b>Dipy o židli:</b> židle opřená o zeď. Lehčí = pokrčené nohy; těžší = natažené nohy a pauza 2 s dole.</li><li><b>Běh:</b> 12 km/h = 5:00 min/km, 11 km/h ≈ 5:27 min/km.</li></ul>`;
   }else{
     $('lower').innerHTML=`<div>${tierTable('knocky')}</div>
     <div><h3>Týdenní rozpis</h3><div class="scroll"><table><tbody>${[1,2,3,4,5,6,0].map(i=>`<tr><td>${DAYS[i]}</td><td>${WK[i][0]}</td></tr>`).join('')}</tbody></table></div>
     <p class="small">1. 12. výjimka: cvičení doma + mobilita. Nízká až střední intenzita, cílem není se zničit.</p></div>`;
-    $('extra').innerHTML=`<h3>Co ti prosinec přinese</h3><ul class="rules"><li><b>930 min</b> cíleného pohybu</li><li><b>465 min</b> mobility</li><li><b>31 dní</b> bez alkoholu</li><li><b>310 min</b> mentální regenerace</li><li>Stabilnější spánkový režim</li></ul>`;
   }
 }
 function renderDuel(){
@@ -313,9 +300,6 @@ function setP(p){S.p=p;save();renderLower();all()}
 $('p-jelda').onclick=()=>setP('jelda');
 $('p-knocky').onclick=()=>setP('knocky');
 $('cal').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(b){sel=+b.dataset.d;all();if(window.innerWidth<860){$('detail').scrollIntoView({behavior:'smooth',block:'start'})}}});
-let armed=false;
-$('reset').onclick=e=>{const b=e.currentTarget;if(!armed){armed=true;b.textContent='Opravdu smazat? Klikni znovu';setTimeout(()=>{armed=false;b.textContent='Smazat postup tohoto hráče'},4000);return}
-  api(`/players/${S.p}`,{method:'DELETE'}).catch(()=>{});S[S.p]=S.p==='jelda'?{h:{},tests:{}}:{h:{}};save();renderLower();all();armed=false;b.textContent='Smazat postup tohoto hráče'};
 renderLower();all();pull();setInterval(pull,10000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){pull()}});
 }
