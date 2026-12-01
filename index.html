@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>December challenge</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100,400;100,600;112,800&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday, sporty and festive
+   IDEA an advent calendar where every door is a training day, one per player
+   PICTURE the 31-day calendar grid, ticked doors fill red and join into a streak
+   COLOUR white ground, ink #111, christmas/florbal red #d7261e, ice blue #2a6fdb support
+   TYPE Archivo wide 800 for numerals + Archivo
+   LAYOUT laptop: player switch + score, calendar left, day detail right; phone: stacked */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0d1117);--ink:light-dark(#111,#eef1f5);--mute:light-dark(#5b6470,#9aa4b2);--line:light-dark(#e3e6ea,#262d38);--panel:light-dark(#f5f7fa,#151b24);--red:light-dark(#d7261e,#ff5247);--blue:light-dark(#2a6fdb,#6ea4ff);--done:light-dark(#d7261e,#e23b31)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,3.5vw,52px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+header .wrap{display:flex;flex-wrap:wrap;gap:16px 32px;align-items:end;justify-content:space-between}
+h1{font-size:clamp(34px,5vw,52px);line-height:1.05;letter-spacing:-.02em;margin:0;font-weight:800;font-stretch:112%}
+.sub{color:var(--mute);margin:8px 0 0;max-width:62ch}
+.who{display:inline-flex;border:1px solid var(--line);border-radius:12px;padding:4px;gap:4px;margin-bottom:16px;background:var(--panel)}
+.who button{font:inherit;font-weight:800;font-stretch:112%;font-size:17px;min-height:44px;padding:0 22px;border:0;border-radius:9px;background:transparent;color:var(--mute);cursor:pointer}
+.who button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.score{display:flex;gap:24px;flex-wrap:wrap}
+.score div{white-space:nowrap}
+.score b{display:block;font-size:clamp(30px,4vw,44px);font-weight:800;font-stretch:112%;line-height:1;color:var(--red)}
+.score span{font-size:13px;color:var(--mute)}
+.main{display:grid;gap:28px;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);align-items:start}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.dow{font-size:13px;color:var(--mute);text-align:center;padding-bottom:2px}
+.d{position:relative;aspect-ratio:1/1.05;border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:6px 7px;cursor:pointer;text-align:left;font:inherit;color:var(--ink);display:flex;flex-direction:column;justify-content:space-between;transition:transform .12s}
+.d:hover{transform:translateY(-2px);border-color:var(--mute)}
+.d:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.d .n{font-size:clamp(18px,2.6vw,28px);font-weight:800;font-stretch:112%;line-height:1}
+.d .t{font-size:11.5px;line-height:1.15;color:var(--mute);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.d .dot{position:absolute;top:8px;right:8px;width:9px;height:9px;border-radius:50%}
+.d .bar{display:flex;gap:2px;height:5px}
+.d .bar i{flex:1;border-radius:2px;background:var(--line)}
+.d .bar i.on{background:var(--red)}
+.d.sel{border:2px solid var(--ink)}
+.d.today .n{text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:4px}
+.d.done{background:var(--done);border-color:var(--done);color:#fff}
+.d.done .t{color:#ffe3e0}
+.d.done .dot,.d.done .bar i{background:#fff!important}
+.d.blank{visibility:hidden}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:14px;font-size:13px;color:var(--mute)}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
+.detail{border:1px solid var(--line);border-radius:14px;padding:22px;background:var(--bg);position:sticky;top:16px}
+.detail .date{font-size:14px;color:var(--mute)}
+.detail h2{font-size:clamp(24px,3vw,32px);line-height:1.1;letter-spacing:-.01em;margin:4px 0 6px;font-weight:800;font-stretch:112%}
+.tag{display:inline-block;font-size:13px;padding:2px 10px;border-radius:99px;color:#fff;font-weight:600}
+.detail ol{padding-left:22px;margin:14px 0}
+.detail li{margin:5px 0}
+.note{font-size:14px;background:var(--panel);border-radius:10px;padding:10px 12px;color:var(--ink)}
+.habits{display:grid;gap:6px;margin:16px 0 4px}
+.habits label{display:flex;gap:12px;align-items:center;min-height:48px;padding:6px 12px;border:1px solid var(--line);border-radius:10px;cursor:pointer;background:var(--panel)}
+.habits input{width:22px;height:22px;accent-color:var(--red);flex:none}
+.habits small{display:block;color:var(--mute);font-size:13px;line-height:1.3}
+.habits label.on{border-color:var(--red)}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+button.b{font:inherit;font-weight:600;font-size:15px;min-height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+button.b:hover{border-color:var(--mute)}
+button.b.pri{background:var(--red);border-color:var(--red);color:#fff}
+button.b.pri.on{background:var(--bg);color:var(--red)}
+h3{font-size:24px;font-weight:800;font-stretch:112%;letter-spacing:-.01em;margin:0 0 6px}
+.cols{display:grid;gap:28px;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left}
+th{font-size:13px;color:var(--mute);font-weight:600}
+td input{font:inherit;font-size:16px;width:5.5em;padding:5px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+.diff{font-weight:700;white-space:nowrap}
+.pos{color:#1f9d55}.neg{color:var(--red)}
+.rules li{margin:6px 0}
+.tier td:last-child{white-space:nowrap;font-variant-numeric:tabular-nums}
+.tier tr.me td{font-weight:700;color:var(--red)}
+textarea{width:100%;font:13px/1.45 ui-monospace,monospace;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--panel);color:var(--ink);min-height:130px}
+.small{font-size:13px;color:var(--mute)}
+@media(max-width:860px){.main,.cols{grid-template-columns:minmax(0,1fr)}.detail{position:static}}
+@media(max-width:480px){.cal{gap:4px}.d{padding:4px 5px;border-radius:8px}.d .t{display:none}.d .dot{top:5px;right:5px;width:7px;height:7px}.d .bar{height:4px;gap:1px}}
+header .prog{display:block;margin-top:22px}
+.pbar{position:relative;height:18px;border-radius:99px;background:var(--line)}
+.pfill{height:100%;border-radius:99px;background:var(--red);transition:width .4s}
+.pmark{position:absolute;top:-5px;bottom:-5px;width:3px;margin-left:-1px;border-radius:2px;background:var(--ink)}
+.plab{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px 16px;font-size:13px;color:var(--mute);margin-top:8px}
+.plab b{color:var(--ink)}
+@media(prefers-reduced-motion:reduce){.d,.pfill{transition:none}}
+</style>
+
+<header class="band" style="padding-bottom:12px">
+  <div class="wrap">
+    <div>
+      <div class="who" role="group" aria-label="Hráč">
+        <button id="p-jelda" aria-pressed="true">Jelda</button>
+        <button id="p-knocky" aria-pressed="false">Knocky</button>
+      </div>
+      <h1 id="h1">December challenge</h1>
+    </div>
+    <div class="score" id="score"></div>
+  </div>
+  <div class="wrap prog" id="prog"></div>
+</header>
+
+<section class="band" style="padding-top:12px">
+  <div class="wrap main">
+    <div>
+      <div class="cal" id="cal"></div>
+      <div class="legend" id="legend"></div>
+    </div>
+    <aside class="detail" id="detail" aria-live="polite"></aside>
+  </div>
+</section>
+
+<section class="band" style="background:var(--panel)">
+  <div class="wrap cols" id="lower"></div>
+</section>
+
+<section class="band">
+  <div class="wrap cols">
+    <div>
+      <h3>Pošli stav soupeři</h3>
+      <p class="small">Každý si odškrtává ve svém prohlížeči. Zkopíruj souhrn a pošli ho do chatu.</p>
+      <textarea id="sum" readonly></textarea>
+      <div class="btns"><button class="b pri" id="copy">Zkopírovat souhrn</button><button class="b" id="reset">Smazat postup tohoto hráče</button></div>
+      <p class="small" id="msg"></p>
+    </div>
+    <div id="extra"></div>
+  </div>
+</section>
+
+<script>
+{
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const DAYS=['Ne','Po','Út','St','Čt','Pá','So'];
+/* ---------- Jelda ---------- */
+const TJ={
+  push:['Kalistenika – tlaky','#d7261e'],pull:['Kalistenika – záda + nohy','#e07a10'],
+  full:['Celé tělo','#b0306a'],run:['Běh','#2a6fdb'],mob:['Mobilita / regenerace','#1f9d55'],
+  flo:['Florbal','#111'],xmas:['Vánoční speciál','#0f8a7a']
+};
+const DJ=[
+ ['flo','Florbal',['Trénink / zápas','Po něm 5 min protažení']],
+ ['full','Celé tělo – rozjezd',['3 kola:','8 kliků','15 dřepů','8 přítahů batohu v předklonu','20 s plank','Pauza 90 s mezi koly'],'První trénink po pauze, v klidu.'],
+ ['run','Běh 15 min',['15 min v tempu 12 km/h','5 min protažení lýtek a stehen']],
+ ['push','Tlaky – rozjezd',['3 kola:','10 kliků','6 dipů o židli','6 pike kliků (stříška)','20 s hollow hold','Pauza 90 s mezi koly']],
+ ['pull','Záda + nohy',['3 kola:','10 přítahů batohu v předklonu (batoh s knihami)','15 dřepů','8 výpadů na nohu','8 zvedání nohou vleže','Pauza 2 min mezi koly']],
+ ['mob','Procházka',['30–45 min svižná chůze venku','5 min protažení'],'Neděle = aktivní odpočinek, ale bez něj den není splněný.'],
+ ['run','Běh 20 min',['20 min v 12 km/h','Poslední 2 min zrychli','5 min protažení']],
+ ['push','Tlaky – objem',['4 kola:','12 kliků','8 dipů','8 pike kliků','25 s hollow hold']],
+ ['pull','Záda + nohy',['4 kola:','12 přítahů batohu v předklonu','20 dřepů','10 výpadů na nohu','10 zvedání nohou vleže','30 s superman výdrž'],'Zítra florbal – nohy jen střední úsilí.'],
+ ['flo','Florbal',['Trénink / zápas','Po něm 5 min protažení']],
+ ['mob','Regenerace po florbalu',['15 min mobilita: hrudní páteř, kotníky, ramena','2× 45 s plank','2× 30 s boční plank']],
+ ['run','Intervaly',['5 min rozklus','6× (1 min rychle ~14 km/h / 1 min klus)','5 min výklus']],
+ ['full','Pyramida',['Kliky: 2-4-6-8-10-8-6-4-2 (50 celkem)','Po každém stupni 10 dřepů','Na konci 3× 30 s hollow hold']],
+ ['mob','Volno + mobilita',['10 min protažení','3× 30 s superman výdrž']],
+ ['push','Tlaky – síla',['4 kola:','15 kliků','10 dipů','10 pike kliků','30 s hollow hold','+ 3× 15 hollow rock (houpání v hollow)']],
+ ['run','Běh 25 min',['25 min v klidném tempu 11–12 km/h','Nejdelší běh měsíce zatím'],'Lehce – zítra florbal.'],
+ ['flo','Florbal',['Trénink / zápas','Po něm 5 min protažení']],
+ ['pull','Záda + nohy',['4 kola:','15 přítahů batohu (3 s dolů)','25 dřepů','10 bulharských dřepů na nohu (zadní noha na židli)','12 zvedání nohou vleže']],
+ ['mob','Procházka',['45 min chůze (klidně s nákupem dárků)','5 min protažení']],
+ ['full','Souboj 100/100/50',['100 kliků','100 dřepů','50 dipů o židli','Rozlož si to libovolně během dne'],'Kdo dřív, vyhrává čest.'],
+ ['run','Tempový běh',['5 min rozklus','12 min v 12,5–13 km/h','5 min výklus']],
+ ['push','EMOM 16 min',['Každou lichou minutu 12 kliků','Každou sudou 8 dipů','Zbytek minuty odpočinek']],
+ ['pull','EMOM 16 min',['Každou lichou minutu 12 přítahů batohu','Každou sudou 15 dřepů','Zbytek minuty odpočinek']],
+ ['xmas','Štědrý den',['Ranní běh 20 min v klidu','24 kliků na Štědrý den','Pak už jen cukroví'],'Florbal dnes není.'],
+ ['mob','Boží hod',['60 min procházka','5 min protažení']],
+ ['full','AMRAP 20 min',['Co nejvíc kol za 20 min:','10 přítahů batohu','10 kliků','15 dřepů','Zapiš počet kol']],
+ ['mob','Mobilita / jóga',['20 min protažení nebo jóga video','3× 10 Y-T-W vleže na břiše']],
+ ['run','Intervaly 2:1',['5 min rozklus','5× (2 min rychle / 1 min klus)','5 min výklus']],
+ ['run','Běh 25 min',['25 min v 12 km/h','Poslední 3 min zrychli','5 min protažení']],
+ ['pull','Záda + nohy',['3 kola:','12 přítahů batohu','20 dřepů','10 výpadů na nohu','12 zvedání nohou vleže']],
+ ['full','Silvestrovská 31',['31 kliků','31 dřepů','31 přítahů batohu','31 dipů o židli','Rozlož si to libovolně během dne'],'Florbal dnes není. Poslední den výzvy!'],
+];
+const HIP=['90/90 přechody – 2 min','Hip CARs (kroužení v kyčli) – 5× na stranu','Holubička – 1 min na stranu','Kozácké dřepy – 8× na stranu','Hluboký dřep s výdrží – 1 min','Žabka (frog stretch) – 1 min'];
+/* ---------- Knocky ---------- */
+const WK={
+  1:['Tanec','#d7261e',['30+ min tance (lekce, trénink nebo vlastní)']],
+  2:['Kalistenika – síla','#e07a10',['30 min síly: kliky, přítahy, dřepy, core','Kontrolované tempo, ne do selhání']],
+  3:['Gyrotonic','#7a3ff2',['Lekce gyrotonicu nebo 30 min plynulých kruhových pohybů páteře']],
+  4:['Lehká aerobní aktivita','#2a6fdb',['30 min kolo, svižná chůze nebo lehký klus','Musíš zvládnout mluvit celými větami']],
+  5:['Kalistenika – síla','#e07a10',['30 min síly: kliky, přítahy, dřepy, core','Kontrolované tempo, ne do selhání']],
+  6:['Jóga','#1f9d55',['30+ min jógy']],
+  0:['Regenerační procházka','#0f8a7a',['30+ min procházka venku, klidné tempo']]
+};
+const KO={1:['Cvičení doma + mobilita','#b0306a',['30 min cvičení doma: kliky, dřepy, výpady, core','15 min mobilita']]};
+const wd=d=>new Date(2026,11,d).getDay();
+const kAct=d=>KO[d]||WK[wd(d)];
+/* ---------- shared: each player = daily checklist, 1 checkbox = 1 bod ---------- */
+const PL={
+  jelda:{name:'Jelda',col:d=>TJ[DJ[d-1][0]][1],title:d=>DJ[d-1][1],
+    items:d=>DJ[d-1][2],note:d=>DJ[d-1][3],
+    habits:d=>[['Trénink: '+DJ[d-1][1],'Celý plán dne výše'],['10 min mobilita kyčlí','Rutina níže']],
+    extra:()=>`<div class="note" style="margin-top:14px"><b>Mobilita kyčlí 10 min</b><ol style="margin:6px 0 0">${HIP.map(x=>`<li>${esc(x)}</li>`).join('')}</ol></div>`,
+    sub:'31 dní, 31 tréninků + každý den 10 min mobilita kyčlí. Florbal 1., 10. a 17. 12. a lehčí Vánoce.'},
+  knocky:{name:'Knocky',col:d=>kAct(d)[1],title:d=>kAct(d)[0],
+    items:d=>kAct(d)[2],note:()=>'',
+    habits:d=>[['30 min pohybu',kAct(d)[0]],['15 min mobility','Jóga, flexibilita, stabilita, držení těla'],['Žádný alkohol','Včetně víkendů a vánočních akcí'],['V posteli do 23:00','Pravidelný spánkový režim'],['10 min mentálního klidu','Meditace, autogenní trénink, dech']],
+    extra:()=>'',
+    sub:'December Athletic Challenge 31: 5 návyků denně. Síla, mobilita, regenerace a disciplína, bez maximálních výkonů.'}
+};
+const N=p=>PL[p].habits(1).length;
+const MAX=p=>31*N(p);
+const TIERS=[[0.94,'Elitní disciplína'],[0.84,'Výborný výsledek'],[0.74,'Solidní výsledek'],[0,'Prostor ke zlepšení']];
+const tier=f=>TIERS.find(t=>f>=t[0])[1];
+/* ---------- state ---------- */
+const K='prosinec26v3';
+let S={p:'jelda',jelda:{h:{},tests:{}},knocky:{h:{}}};
+try{
+  const r=localStorage.getItem(K);
+  if(r){const o=JSON.parse(r);S.p=o.p||'jelda';Object.assign(S.jelda,o.jelda);Object.assign(S.knocky,o.knocky)}
+  else{const o=JSON.parse(localStorage.getItem('prosinec26v2')||'null');
+    if(o){S.p=o.p||'jelda';S.knocky.h=(o.knocky&&o.knocky.h)||{};S.jelda.tests=(o.jelda&&o.jelda.tests)||{};
+      Object.keys((o.jelda&&o.jelda.done)||{}).forEach(d=>{S.jelda.h[d]=[1,0]})}}
+}catch(e){}
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
+const now=new Date();
+const todayD=(now.getFullYear()===2026&&now.getMonth()===11)?now.getDate():(now<new Date(2026,11,1)?1:31);
+let sel=todayD;
+const $=id=>document.getElementById(id);
+const hv=(p,d)=>{const v=S[p].h[d]||[];return Array.from({length:N(p)},(_,i)=>v[i]?1:0)};
+const hs=(p,d)=>hv(p,d).reduce((a,b)=>a+b,0);
+function score(p){
+  let pts=0,full=0,streak=0;
+  for(let d=1;d<=31;d++){const s=hs(p,d);pts+=s;if(s===N(p)){full++}}
+  for(let d=todayD;d>=1;d--){if(hs(p,d)===N(p)){streak++}else if(d!==todayD){break}}
+  let possible=0;for(let d=1;d<=todayD;d++){possible+=N(p)}
+  return {pts,full,streak,pct:possible?Math.round(pts/possible*100):0};
+}
+/* ---------- render ---------- */
+function renderHead(){
+  const p=S.p,P=PL[p],r=score(p);
+  $('p-jelda').setAttribute('aria-pressed',p==='jelda');$('p-knocky').setAttribute('aria-pressed',p==='knocky');
+  $('score').innerHTML=`<div><b>${r.pts}</b><span>bodů z ${MAX(p)}</span></div><div><b>${r.pct} %</b><span>úspěšnost dosud</span></div><div><b>${r.full}</b><span>dní splněno celé</span></div><div><b>${r.streak}</b><span>série</span></div>`;
+  const M=MAX(p),poss=N(p)*todayD;
+  $('prog').innerHTML=`<div class="pbar" role="progressbar" aria-label="Body za měsíc" aria-valuemin="0" aria-valuemax="${M}" aria-valuenow="${r.pts}"><div class="pfill" style="width:${r.pts/M*100}%"></div><div class="pmark" style="left:${poss/M*100}%"></div></div><div class="plab"><span><b>${r.pts} / ${M} bodů</b> · ${Math.round(r.pts/M*100)} % měsíce</span><span>Čára = maximum k dnešku (${poss} b.)</span></div>`;
+}
+function renderCal(){
+  const p=S.p,P=PL[p];
+  let h=['Po','Út','St','Čt','Pá','So','Ne'].map(x=>`<div class="dow">${x}</div>`).join('')+'<div class="d blank"></div>';
+  for(let d=1;d<=31;d++){
+    const v=hv(p,d),done=hs(p,d)===N(p);
+    const c=['d',done?'done':'',d===sel?'sel':'',d===todayD?'today':''].join(' ');
+    h+=`<button class="${c}" data-d="${d}" aria-label="${d}. prosince: ${esc(P.title(d))}, ${hs(p,d)} z ${N(p)}"><span class="dot" style="background:${P.col(d)}"></span><span class="n">${d}</span><span class="t">${esc(P.title(d))}</span><span class="bar">${v.map(x=>`<i class="${x?'on':''}"></i>`).join('')}</span></button>`;
+  }
+  $('cal').innerHTML=h;
+  const L=p==='jelda'?Object.values(TJ):[...new Map([1,2,3,4,6,0].map(i=>[WK[i][0],WK[i]])).values(),KO[1]];
+  $('legend').innerHTML=L.map(t=>`<span><i style="background:${t[1]}"></i>${t[0]}</span>`).join('');
+}
+const li=a=>a.map(s=>s.endsWith(':')?`<li style="list-style:none;margin-left:-22px;font-weight:600">${esc(s)}</li>`:`<li>${esc(s)}</li>`).join('');
+function renderDetail(){
+  const p=S.p,P=PL[p],v=hv(p,sel),note=P.note(sel);
+  $('detail').innerHTML=`<div class="date">${DAYS[wd(sel)]} ${sel}. 12. 2026${sel===todayD?' · dnes':''}</div>
+  <h2>${esc(P.title(sel))}</h2><span class="tag" style="background:${P.col(sel)}">${hs(p,sel)}/${N(p)} bodů</span>
+  <ol>${li(P.items(sel))}</ol>${note?`<div class="note">${esc(note)}</div>`:''}${P.extra(sel)}
+  <div class="habits">${P.habits(sel).map((h,i)=>`<label class="${v[i]?'on':''}"><input type="checkbox" data-h="${i}" ${v[i]?'checked':''}><span>${esc(h[0])}<small>${esc(h[1])}</small></span></label>`).join('')}</div>
+  <div class="btns"><button class="b" id="prev" ${sel===1?'disabled':''}>← Předchozí</button><button class="b" id="next" ${sel===31?'disabled':''}>Další →</button></div>`;
+  $('detail').querySelectorAll('[data-h]').forEach(el=>el.onchange=()=>{const n=hv(p,sel);n[+el.dataset.h]=el.checked?1:0;S[p].h[sel]=n;save();all()});
+  $('prev').onclick=()=>{if(sel>1){sel--;all()}};
+  $('next').onclick=()=>{if(sel<31){sel++;all()}};
+}
+function tierTable(p){
+  const r=score(p),cur=tier(r.pts/MAX(p)),M=MAX(p);
+  const rows=[['Elitní disciplína',Math.ceil(M*.94),M],['Výborný výsledek',Math.ceil(M*.84),Math.ceil(M*.94)-1],['Solidní výsledek',Math.ceil(M*.74),Math.ceil(M*.84)-1],['Prostor ke zlepšení',0,Math.ceil(M*.74)-1]];
+  return `<h3>Bodování</h3><p class="small">Stejné pro oba: každý odškrtnutý bod = 1 bod. Protože máte jiný počet bodů za den, porovnáváte se podle procent z maxima.</p>
+  <div class="scroll"><table class="tier"><thead><tr><th>Úroveň</th><th>Body (${PL[p].name})</th><th>%</th></tr></thead><tbody>${rows.map((x,i)=>`<tr class="${x[0]===cur?'me':''}"><td>${x[0]}</td><td>${i===3?'méně než '+(x[2]+1):x[1]+'–'+x[2]}</td><td>${['94+','84–93','74–83','pod 74'][i]}</td></tr>`).join('')}</tbody></table></div>`;
+}
+function renderLower(){
+  if(S.p==='jelda'){
+    $('lower').innerHTML=`<div>${tierTable('jelda')}</div>
+    <div><h3>Přehled měsíce</h3><div class="scroll"><table><tbody>${Object.entries(TJ).map(([k,t])=>[t[0],DJ.filter(x=>x[0]===k).length]).filter(x=>x[1]).map(x=>`<tr><td>${x[0]}</td><td>${x[1]}×</td></tr>`).join('')}<tr><td>Mobilita kyčlí 10 min</td><td>31×</td></tr></tbody></table></div></div>`;
+    $('extra').innerHTML=`<h3>Pravidla a varianty</h3><ul class="rules"><li>Před tréninkem 5–8 min rozcvičení. Bolest kloubů = ubrat, lehčí varianta se počítá.</li><li><b>Přítahy batohu:</b> předklon s rovnými zády, batoh k pupku. Lehčí = méně knih; těžší = víc knih a pauza 1 s nahoře.</li><li><b>Kliky:</b> lehčí = ruce na lavičce; těžší = nohy na židli.</li><li><b>Dipy o židli:</b> židle opřená o zeď. Lehčí = pokrčené nohy; těžší = natažené nohy a pauza 2 s dole.</li><li><b>Běh:</b> 12 km/h = 5:00 min/km, 11 km/h ≈ 5:27 min/km.</li></ul>`;
+  }else{
+    $('lower').innerHTML=`<div>${tierTable('knocky')}</div>
+    <div><h3>Týdenní rozpis</h3><div class="scroll"><table><tbody>${[1,2,3,4,5,6,0].map(i=>`<tr><td>${DAYS[i]}</td><td>${WK[i][0]}</td></tr>`).join('')}</tbody></table></div>
+    <p class="small">1. 12. výjimka: cvičení doma + mobilita. Nízká až střední intenzita, cílem není se zničit.</p></div>`;
+    $('extra').innerHTML=`<h3>Co ti prosinec přinese</h3><ul class="rules"><li><b>930 min</b> cíleného pohybu</li><li><b>465 min</b> mobility</li><li><b>31 dní</b> bez alkoholu</li><li><b>310 min</b> mentální regenerace</li><li>Stabilnější spánkový režim</li></ul>`;
+  }
+}
+function renderSum(){
+  const p=S.p,P=PL[p],r=score(p);
+  const row=Array.from({length:31},(_,i)=>{const v=hs(p,i+1);return (i+1>todayD&&!v)?'·':String(v)}).join('');
+  let s=`Prosincová výzva – ${P.name}\n${r.pts}/${MAX(p)} bodů · ${r.pct} % dosud · ${r.full} dní celých · série ${r.streak}\n${tier(r.pts/MAX(p))} (zatím)\n${row.slice(0,10)} ${row.slice(10,20)} ${row.slice(20)}`;
+  $('sum').value=s;
+}
+function all(){renderHead();renderCal();renderDetail();renderSum();const tb=document.querySelector('.tier');if(tb){tb.closest('div').parentElement.innerHTML=tierTable(S.p)}}
+function setP(p){S.p=p;save();$('msg').textContent='';renderLower();all()}
+$('p-jelda').onclick=()=>setP('jelda');
+$('p-knocky').onclick=()=>setP('knocky');
+$('cal').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(b){sel=+b.dataset.d;all();if(window.innerWidth<860){$('detail').scrollIntoView({behavior:'smooth',block:'start'})}}});
+$('copy').onclick=async()=>{const m=$('msg');try{await navigator.clipboard.writeText($('sum').value);m.textContent='Zkopírováno, vlož to soupeři do chatu.'}catch(e){m.textContent='Kopírování nešlo – označ text výše a zkopíruj ručně.'}};
+let armed=false;
+$('reset').onclick=e=>{const b=e.currentTarget;if(!armed){armed=true;b.textContent='Opravdu smazat? Klikni znovu';setTimeout(()=>{armed=false;b.textContent='Smazat postup tohoto hráče'},4000);return}
+  S[S.p]=S.p==='jelda'?{h:{},tests:{}}:{h:{}};save();renderLower();all();armed=false;b.textContent='Smazat postup tohoto hráče'};
+renderLower();all();
+}
+</script>
+
+</html>
