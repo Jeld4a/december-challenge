@@ -97,6 +97,17 @@ header .duel{display:grid;grid-template-columns:max-content minmax(0,1fr) max-co
 .plab{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px 16px;font-size:13px;color:var(--mute);margin-top:8px}
 .plab b{color:var(--ink)}
 @media(prefers-reduced-motion:reduce){.d,.pfill{transition:none}}
+:root{--cj:light-dark(#d7261e,#ff5247);--ck:light-dark(#6a3fd8,#a184ff)}
+html[data-player=knocky]{--red:var(--ck);--done:var(--ck)}
+header{border-top:6px solid var(--red);background:color-mix(in srgb,var(--red) 7%,var(--bg))}
+.who button[aria-pressed=true]{background:var(--red);color:#fff}
+#p-jelda[aria-pressed=false]{color:var(--cj)}
+#p-knocky[aria-pressed=false]{color:var(--ck)}
+.d.done .t{color:rgba(255,255,255,.85)}
+.duel .tr.jelda .fl{background:var(--cj)}
+.duel .tr.knocky .fl{background:var(--ck)}
+.duel .nm.jelda{color:var(--cj)}
+.duel .nm.knocky{color:var(--ck)}
 </style>
 
 <header class="band" style="padding-bottom:12px">
@@ -247,6 +258,7 @@ function score(p){
 /* ---------- render ---------- */
 function renderHead(){
   const p=S.p,P=PL[p],r=score(p);
+  document.documentElement.dataset.player=p;
   $('p-jelda').setAttribute('aria-pressed',p==='jelda');$('p-knocky').setAttribute('aria-pressed',p==='knocky');
   $('score').innerHTML=`<div><b>${r.pts}</b><span>bodů z ${MAX(p)}</span></div><div><b>${r.pct} %</b><span>úspěšnost dosud</span></div><div><b>${r.full}</b><span>dní splněno celé</span></div><div><b>${r.streak}</b><span>série</span></div>`;
   const M=MAX(p),poss=N(p)*todayD;
@@ -293,7 +305,7 @@ function renderLower(){
   }
 }
 function renderDuel(){
-  $('duel').innerHTML=['jelda','knocky'].map(p=>{const r=score(p);return `<span class="nm">${PL[p].name}</span><div class="tr ${p===S.p?'me':''}"><div class="fl" style="width:${r.pts/MAX(p)*100}%"></div></div><span class="pc">${r.pct} % · ${r.pts}/${MAX(p)}</span>`}).join('')+`<span class="st" id="sst">${esc(sync)}</span>`;
+  $('duel').innerHTML=['jelda','knocky'].map(p=>{const r=score(p);return `<span class="nm ${p}">${PL[p].name}</span><div class="tr ${p}"><div class="fl" style="width:${r.pts/MAX(p)*100}%"></div></div><span class="pc">${r.pct} % · ${r.pts}/${MAX(p)}</span>`}).join('')+`<span class="st" id="sst">${esc(sync)}</span>`;
 }
 function all(){renderDuel();renderHead();renderCal();renderDetail();const tb=document.querySelector('.tier');if(tb){tb.closest('div').parentElement.innerHTML=tierTable(S.p)}}
 function setP(p){S.p=p;save();renderLower();all()}
