@@ -80,7 +80,6 @@ td input{font:inherit;font-size:16px;width:5.5em;padding:5px 8px;border:1px soli
 .rules li{margin:6px 0}
 .tier td:last-child{white-space:nowrap;font-variant-numeric:tabular-nums}
 .tier tr.me td{font-weight:700;color:var(--red)}
-textarea{width:100%;font:13px/1.45 ui-monospace,monospace;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--panel);color:var(--ink);min-height:130px}
 .small{font-size:13px;color:var(--mute)}
 @media(max-width:860px){.main,.cols{grid-template-columns:minmax(0,1fr)}.detail{position:static}}
 @media(max-width:480px){.cal{gap:4px}.d{padding:4px 5px;border-radius:8px}.d .t{display:none}.d .dot{top:5px;right:5px;width:7px;height:7px}.d .bar{height:4px;gap:1px}}
@@ -132,11 +131,9 @@ header .duel{display:grid;grid-template-columns:max-content minmax(0,1fr) max-co
 <section class="band">
   <div class="wrap cols">
     <div>
-      <h3>Pošli stav soupeři</h3>
-      <p class="small">Každý si odškrtává ve svém prohlížeči. Zkopíruj souhrn a pošli ho do chatu.</p>
-      <textarea id="sum" readonly></textarea>
-      <div class="btns"><button class="b pri" id="copy">Zkopírovat souhrn</button><button class="b" id="reset">Smazat postup tohoto hráče</button></div>
-      <p class="small" id="msg"></p>
+      <h3>Smazat postup</h3>
+      <p class="small">Smaže všechna odškrtnutí vybraného hráče, pro oba.</p>
+      <div class="btns"><button class="b" id="reset">Smazat postup tohoto hráče</button></div>
     </div>
     <div id="extra"></div>
   </div>
@@ -308,21 +305,14 @@ function renderLower(){
     $('extra').innerHTML=`<h3>Co ti prosinec přinese</h3><ul class="rules"><li><b>930 min</b> cíleného pohybu</li><li><b>465 min</b> mobility</li><li><b>31 dní</b> bez alkoholu</li><li><b>310 min</b> mentální regenerace</li><li>Stabilnější spánkový režim</li></ul>`;
   }
 }
-function renderSum(){
-  const p=S.p,P=PL[p],r=score(p);
-  const row=Array.from({length:31},(_,i)=>{const v=hs(p,i+1);return (i+1>todayD&&!v)?'·':String(v)}).join('');
-  let s=`Prosincová výzva – ${P.name}\n${r.pts}/${MAX(p)} bodů · ${r.pct} % dosud · ${r.full} dní celých · série ${r.streak}\n${tier(r.pts/MAX(p))} (zatím)\n${row.slice(0,10)} ${row.slice(10,20)} ${row.slice(20)}`;
-  $('sum').value=s;
-}
 function renderDuel(){
   $('duel').innerHTML=['jelda','knocky'].map(p=>{const r=score(p);return `<span class="nm">${PL[p].name}</span><div class="tr ${p===S.p?'me':''}"><div class="fl" style="width:${r.pts/MAX(p)*100}%"></div></div><span class="pc">${r.pct} % · ${r.pts}/${MAX(p)}</span>`}).join('')+`<span class="st" id="sst">${esc(sync)}</span>`;
 }
-function all(){renderDuel();renderHead();renderCal();renderDetail();renderSum();const tb=document.querySelector('.tier');if(tb){tb.closest('div').parentElement.innerHTML=tierTable(S.p)}}
-function setP(p){S.p=p;save();$('msg').textContent='';renderLower();all()}
+function all(){renderDuel();renderHead();renderCal();renderDetail();const tb=document.querySelector('.tier');if(tb){tb.closest('div').parentElement.innerHTML=tierTable(S.p)}}
+function setP(p){S.p=p;save();renderLower();all()}
 $('p-jelda').onclick=()=>setP('jelda');
 $('p-knocky').onclick=()=>setP('knocky');
 $('cal').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(b){sel=+b.dataset.d;all();if(window.innerWidth<860){$('detail').scrollIntoView({behavior:'smooth',block:'start'})}}});
-$('copy').onclick=async()=>{const m=$('msg');try{await navigator.clipboard.writeText($('sum').value);m.textContent='Zkopírováno, vlož to soupeři do chatu.'}catch(e){m.textContent='Kopírování nešlo – označ text výše a zkopíruj ručně.'}};
 let armed=false;
 $('reset').onclick=e=>{const b=e.currentTarget;if(!armed){armed=true;b.textContent='Opravdu smazat? Klikni znovu';setTimeout(()=>{armed=false;b.textContent='Smazat postup tohoto hráče'},4000);return}
   api(`/players/${S.p}`,{method:'DELETE'}).catch(()=>{});S[S.p]=S.p==='jelda'?{h:{},tests:{}}:{h:{}};save();renderLower();all();armed=false;b.textContent='Smazat postup tohoto hráče'};
