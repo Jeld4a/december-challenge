@@ -85,6 +85,13 @@ textarea{width:100%;font:13px/1.45 ui-monospace,monospace;border:1px solid var(-
 @media(max-width:860px){.main,.cols{grid-template-columns:minmax(0,1fr)}.detail{position:static}}
 @media(max-width:480px){.cal{gap:4px}.d{padding:4px 5px;border-radius:8px}.d .t{display:none}.d .dot{top:5px;right:5px;width:7px;height:7px}.d .bar{height:4px;gap:1px}}
 header .prog{display:block;margin-top:22px}
+header .duel{display:grid;grid-template-columns:max-content minmax(0,1fr) max-content;gap:8px 12px;align-items:center;margin-top:20px;padding-top:16px;border-top:1px solid var(--line);font-size:14px}
+.duel .nm{font-weight:800;font-stretch:112%}
+.duel .tr{height:10px;border-radius:99px;background:var(--line);position:relative}
+.duel .fl{height:100%;border-radius:99px;background:var(--blue)}
+.duel .me .fl{background:var(--red)}
+.duel .pc{white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--mute)}
+.duel .st{grid-column:1/-1;font-size:13px;color:var(--mute)}
 .pbar{position:relative;height:18px;border-radius:99px;background:var(--line)}
 .pfill{height:100%;border-radius:99px;background:var(--red);transition:width .4s}
 .pmark{position:absolute;top:-5px;bottom:-5px;width:3px;margin-left:-1px;border-radius:2px;background:var(--ink)}
@@ -105,6 +112,7 @@ header .prog{display:block;margin-top:22px}
     <div class="score" id="score"></div>
   </div>
   <div class="wrap prog" id="prog"></div>
+  <div class="wrap duel" id="duel"></div>
 </header>
 
 <section class="band" style="padding-top:12px">
@@ -219,6 +227,24 @@ try{
       Object.keys((o.jelda&&o.jelda.done)||{}).forEach(d=>{S.jelda.h[d]=[1,0]})}}
 }catch(e){}
 const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
+/* ---------- shared sync (Firebase Realtime Database REST) ---------- */
+const DB='https://december-challenge-2aabc-default-rtdb.europe-west1.firebasedatabase.app';
+let pending=0,sync='';
+const setSync=t=>{sync=t;const el=document.getElementById('sst');if(el){el.textContent=t}};
+async function api(path,opt){const r=await fetch(DB+path+'.json',opt);if(!r.ok){throw new Error(r.status)}return r.json()}
+async function push(p,d){pending++;try{await api(`/players/${p}/d${d}`,{method:'PUT',body:JSON.stringify(hv(p,d))});setSync('Uloženo pro oba · '+new Date().toLocaleTimeString('cs-CZ',{hour:'2-digit',minute:'2-digit'}))}catch(e){setSync('Nepodařilo se uložit – zkus to znovu, až budeš online.')}finally{pending--}}
+async function pull(){
+  try{
+    const o=(await api('/players'))||{};
+    if(pending){return}
+    for(const p of ['jelda','knocky']){
+      const r=o[p];
+      if(r){const h={};Object.keys(r).forEach(k=>{if(k[0]==='d'){h[k.slice(1)]=r[k]}});S[p].h=h}
+      else if(Object.keys(S[p].h).length){const up={};Object.keys(S[p].h).forEach(d=>{up['d'+d]=S[p].h[d]});api(`/players/${p}`,{method:'PUT',body:JSON.stringify(up)}).catch(()=>{})}
+    }
+    save();all();if(!sync.startsWith('Uloženo')){setSync('Sdílené odškrtávání je zapnuté, postup se obnovuje každých 10 s.')}
+  }catch(e){setSync('Offline – odškrtnutí se zatím ukládají jen v tomto prohlížeči.')}
+}
 const now=new Date();
 const todayD=(now.getFullYear()===2026&&now.getMonth()===11)?now.getDate():(now<new Date(2026,11,1)?1:31);
 let sel=todayD;
@@ -260,7 +286,7 @@ function renderDetail(){
   <ol>${li(P.items(sel))}</ol>${note?`<div class="note">${esc(note)}</div>`:''}${P.extra(sel)}
   <div class="habits">${P.habits(sel).map((h,i)=>`<label class="${v[i]?'on':''}"><input type="checkbox" data-h="${i}" ${v[i]?'checked':''}><span>${esc(h[0])}<small>${esc(h[1])}</small></span></label>`).join('')}</div>
   <div class="btns"><button class="b" id="prev" ${sel===1?'disabled':''}>← Předchozí</button><button class="b" id="next" ${sel===31?'disabled':''}>Další →</button></div>`;
-  $('detail').querySelectorAll('[data-h]').forEach(el=>el.onchange=()=>{const n=hv(p,sel);n[+el.dataset.h]=el.checked?1:0;S[p].h[sel]=n;save();all()});
+  $('detail').querySelectorAll('[data-h]').forEach(el=>el.onchange=()=>{const n=hv(p,sel);n[+el.dataset.h]=el.checked?1:0;S[p].h[sel]=n;save();all();push(p,sel)});
   $('prev').onclick=()=>{if(sel>1){sel--;all()}};
   $('next').onclick=()=>{if(sel<31){sel++;all()}};
 }
@@ -288,7 +314,10 @@ function renderSum(){
   let s=`Prosincová výzva – ${P.name}\n${r.pts}/${MAX(p)} bodů · ${r.pct} % dosud · ${r.full} dní celých · série ${r.streak}\n${tier(r.pts/MAX(p))} (zatím)\n${row.slice(0,10)} ${row.slice(10,20)} ${row.slice(20)}`;
   $('sum').value=s;
 }
-function all(){renderHead();renderCal();renderDetail();renderSum();const tb=document.querySelector('.tier');if(tb){tb.closest('div').parentElement.innerHTML=tierTable(S.p)}}
+function renderDuel(){
+  $('duel').innerHTML=['jelda','knocky'].map(p=>{const r=score(p);return `<span class="nm">${PL[p].name}</span><div class="tr ${p===S.p?'me':''}"><div class="fl" style="width:${r.pts/MAX(p)*100}%"></div></div><span class="pc">${r.pct} % · ${r.pts}/${MAX(p)}</span>`}).join('')+`<span class="st" id="sst">${esc(sync)}</span>`;
+}
+function all(){renderDuel();renderHead();renderCal();renderDetail();renderSum();const tb=document.querySelector('.tier');if(tb){tb.closest('div').parentElement.innerHTML=tierTable(S.p)}}
 function setP(p){S.p=p;save();$('msg').textContent='';renderLower();all()}
 $('p-jelda').onclick=()=>setP('jelda');
 $('p-knocky').onclick=()=>setP('knocky');
@@ -296,8 +325,9 @@ $('cal').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(b)
 $('copy').onclick=async()=>{const m=$('msg');try{await navigator.clipboard.writeText($('sum').value);m.textContent='Zkopírováno, vlož to soupeři do chatu.'}catch(e){m.textContent='Kopírování nešlo – označ text výše a zkopíruj ručně.'}};
 let armed=false;
 $('reset').onclick=e=>{const b=e.currentTarget;if(!armed){armed=true;b.textContent='Opravdu smazat? Klikni znovu';setTimeout(()=>{armed=false;b.textContent='Smazat postup tohoto hráče'},4000);return}
-  S[S.p]=S.p==='jelda'?{h:{},tests:{}}:{h:{}};save();renderLower();all();armed=false;b.textContent='Smazat postup tohoto hráče'};
-renderLower();all();
+  api(`/players/${S.p}`,{method:'DELETE'}).catch(()=>{});S[S.p]=S.p==='jelda'?{h:{},tests:{}}:{h:{}};save();renderLower();all();armed=false;b.textContent='Smazat postup tohoto hráče'};
+renderLower();all();pull();setInterval(pull,10000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){pull()}});
 }
 </script>
 
